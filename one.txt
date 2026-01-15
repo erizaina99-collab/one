@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego HTA - Personal Sanitario</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-pink-200 flex items-center justify-center min-h-screen">
+
+<div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-2xl text-center">
+  
+  <!-- Pantalla de Inicio -->
+  <div id="inicio">
+    <div class="text-6xl mb-4">😊</div>
+    <h1 class="text-2xl font-bold mb-4">¡Hola! Contesta a estas preguntas y aprendamos juntos</h1>
+    <input id="nombreJugador" placeholder="Tu nombre" class="border rounded p-2 w-full mb-4">
+    <button onclick="iniciarJuego()" class="px-4 py-2 bg-blue-300 rounded-full hover:bg-yellow-400 hover:text-white">Comenzar</button>
+  </div>
+
+  <!-- Contenedor de Preguntas -->
+  <div id="juego" class="hidden">
+    <div class="flex justify-between items-center mb-4">
+      <div id="emoji" class="text-6xl"></div>
+      <div id="puntuacion" class="font-bold text-lg"></div>
+    </div>
+    <h2 id="pregunta" class="text-xl font-semibold mb-4"></h2>
+    <div id="opciones" class="space-y-2"></div>
+    <div id="feedback" class="mt-4 text-center"></div>
+  </div>
+
+  <!-- Pantalla Final -->
+  <div id="final" class="hidden">
+    <div class="text-6xl mb-4">🎉</div>
+    <h2 class="text-2xl font-bold mb-2">¡Gracias por participar!</h2>
+    <div id="resultadoFinal" class="mb-4"></div>
+    <button onclick="reiniciarJuego()" class="px-4 py-2 bg-blue-300 rounded-full hover:bg-yellow-400 hover:text-white mr-2">Volver a jugar</button>
+    <button onclick="volverInicio()" class="px-4 py-2 bg-blue-300 rounded-full hover:bg-yellow-400 hover:text-white">Volver al inicio</button>
+  </div>
+
+  <!-- Ranking -->
+  <div id="ranking" class="absolute top-4 right-4 bg-white p-2 rounded shadow-lg text-left w-48">
+    <h3 class="font-bold mb-2">Ranking</h3>
+    <ul id="listaRanking" class="text-sm"></ul>
+  </div>
+</div>
+
+<script>
+// ------------------------
+// Preguntas por niveles
+// ------------------------
+
+const niveles = [
+  // NIVEL 0 - Búsqueda bibliográfica sobre prevalencia HTA
+  {
+    titulo: "Nivel 0",
+    preguntas: [
+      {p:"Antes de analizar los datos de mi consulta, quiero saber qué se ha publicado sobre la prevalencia de HTA. ¿Qué debo hacer primero?", o:["Definir una pregunta clara sobre prevalencia de HTA","Calcular directamente la prevalencia de mi consulta","Comparar mis datos con otros centros"], c:0, fc:"Correcto. Toda investigación comienza con una pregunta bien formulada.", fi:"El análisis de datos viene después de conocer la evidencia existente."},
+      {p:"Si busco artículos sobre prevalencia de HTA en Atención Primaria, ¿qué combinación de términos es más adecuada?", o:["Hypertension AND prevalence AND primary care","Hypertension AND drugs","Blood pressure AND ICU"], c:0, fc:"Correcto. Estos términos se ajustan al objetivo de prevalencia.", fi:"Estos términos no buscan prevalencia poblacional."},
+      {p:"Para comparar mis resultados con la literatura, debo priorizar estudios realizados en:", o:["Atención Primaria","Hospitales terciarios","Unidades de cuidados intensivos"], c:0, fc:"Correcto. La población debe ser comparable a la de tu consulta.", fi:"El entorno hospitalario no refleja población general."},
+      {p:"En un estudio de prevalencia de HTA, ¿qué aspecto metodológico es clave revisar?", o:["Cómo se define y mide la HTA","El nombre de los autores","El país solamente"], c:0, fc:"Correcto. La definición de HTA condiciona la prevalencia.", fi:"La autoría no garantiza calidad metodológica."},
+      {p:"La revisión bibliográfica me permite:", o:["Contextualizar la prevalencia encontrada en mi consulta","Cambiar mis datos","Evitar el análisis estadístico"], c:0, fc:"Correcto. La evidencia ayuda a interpretar los resultados locales.", fi:"La revisión no sustituye el análisis."},
+      {p:"Los estudios más adecuados para estimar prevalencia de HTA son:", o:["Estudios transversales","Ensayos clínicos","Casos y controles"], c:0, fc:"Correcto. Captan una foto del momento.", fi:"Estos diseños responden a otros objetivos."},
+      {p:"Si la prevalencia publicada es distinta a la de mi consulta, puede deberse a:", o:["Diferencias poblacionales","Errores obligatorios","Datos falsos"], c:0, fc:"Correcto. Edad, sexo y contexto influyen en la prevalencia.", fi:"No implica errores automáticamente."},
+      {p:"Las guías clínicas incluyen datos de prevalencia para:", o:["Dimensionar el problema de salud","Diagnosticar pacientes","Prescribir fármacos"], c:0, fc:"Correcto. La prevalencia orienta planificación sanitaria.", fi:"Las guías no sustituyen la clínica."},
+      {p:"Una buena búsqueda bibliográfica debe ser:", o:["Reproducible y documentada","Rápida y sin filtros","Basada en intuición"], c:0, fc:"Correcto. La reproducibilidad garantiza calidad científica.", fi:"La intuición no es suficiente."},
+      {p:"Para la Comisión de Formación, este nivel garantiza:", o:["Rigor científico previo al análisis de datos","Resultados iguales a la literatura","Ausencia de evaluación"], c:0, fc:"Correcto. La formación se basa en evidencia.", fi:"La evaluación sigue siendo obligatoria."}
+    ]
+  },
+  // NIVEL 1 - Prevalencia HTA en consulta
+  {
+    titulo: "Nivel 1",
+    preguntas: [
+      {p:"En mi consulta reviso 200 historias clínicas y 58 pacientes tienen HTA. ¿Qué estoy calculando?", o:["Prevalencia de HTA","Incidencia de HTA","Riesgo relativo"], c:0, fc:"Correcto. La prevalencia mide proporción de casos existentes.", fi:"La incidencia mide casos nuevos."},
+      {p:"La fórmula correcta para calcular la prevalencia es:", o:["Casos de HTA / Total de pacientes","Total de pacientes / Casos de HTA","Casos nuevos / Tiempo"], c:0, fc:"Correcto. Es una proporción.", fi:"Esa fórmula no corresponde a prevalencia."},
+      {p:"Si obtengo una prevalencia del 29 %, significa que:", o:["29 de cada 100 pacientes tienen HTA","29 pacientes nuevos aparecen cada año","El 29 % se curará"], c:0, fc:"Correcto. Es una proporción en un momento dado.", fi:"No implica incidencia ni curación."},
+      {p:"La prevalencia se mide mejor con estudios:", o:["Transversales","Cohortes","Ensayos clínicos"], c:0, fc:"Correcto. Captan una foto del momento.", fi:"Estos diseños responden a otros objetivos."},
+      {p:"La prevalencia es útil para:", o:["Planificar recursos sanitarios","Diagnosticar individualmente","Elegir tratamiento"], c:0, fc:"Correcto. Ayuda a planificación poblacional.", fi:"No sustituye la clínica."},
+      {p:"Si reviso historias consecutivas evito:", o:["Sesgo de selección","Sesgo de memoria","Error aleatorio"], c:0, fc:"Correcto. Mejora representatividad.", fi:"No elimina todos los sesgos."},
+      {p:"La prevalencia depende de:", o:["Edad y características de la población","El número de profesionales","La agenda diaria"], c:0, fc:"Correcto. La estructura poblacional influye.", fi:"Estos factores no determinan prevalencia."},
+      {p:"Una prevalencia alta de HTA indica:", o:["Alta carga de enfermedad","Alta incidencia obligatoria","Mejor control"], c:0, fc:"Correcto. Indica magnitud del problema.", fi:"No implica causalidad."},
+      {p:"La prevalencia se expresa como:", o:["Porcentaje o proporción","Milímetros de mercurio","Años-persona"], c:0, fc:"Correcto.", fi:"Estas unidades no corresponden."},
+      {p:"Para Comisión de Formación, este nivel demuestra:", o:["Capacidad de análisis de datos reales de consulta","Conocimiento teórico aislado","Solo memorización"], c:0, fc:"Correcto.", fi:"Se evalúan competencias aplicadas."}
+    ]
+  }
+];
+
+// ------------------------
+// Variables de juego
+// ------------------------
+let nivelActual = 0;
+let preguntaIndex = 0;
+let puntuacion = 100;
+let nombreJugador = "";
+let respuestasCorrectas = 0;
+
+// ------------------------
+// Funciones del juego
+// ------------------------
+function iniciarJuego() {
+  nombreJugador = document.getElementById("nombreJugador").value.trim();
+  if (!nombreJugador) return alert("Ingresa tu nombre");
+  document.getElementById("inicio").classList.add("hidden");
+  document.getElementById("juego").classList.remove("hidden");
+  mostrarPregunta();
+}
+
+function mostrarPregunta() {
+  const nivel = niveles[nivelActual];
+  const pregunta = nivel.preguntas[preguntaIndex];
+
+  document.getElementById("pregunta").innerText = pregunta.p;
+  const opcionesDiv = document.getElementById("opciones");
+  opcionesDiv.innerHTML = "";
+
+  pregunta.o.forEach((op, i) => {
+    const btn = document.createElement("button");
+    btn.innerText = op;
+    btn.className = "w-full py-2 bg-blue-300 rounded-full hover:bg-green-500 hover:text-white";
+    btn.onclick = () => responder(i);
+    opcionesDiv.appendChild(btn);
+  });
+
+  document.getElementById("puntuacion").innerText = `Puntuación: ${puntuacion}`;
+
+  // Emoji según puntaje
+  let emoji = "🙂";
+  if (puntuacion >= 120) emoji = "🤩";
+  else if (puntuacion <= 70) emoji = "😢";
+  document.getElementById("emoji").innerText = emoji;
+}
+
+function responder(indiceSeleccionado) {
+  const pregunta = niveles[nivelActual].preguntas[preguntaIndex];
+  let feedbackTexto = "";
+  let feedbackColor = "";
+  if (indiceSeleccionado === pregunta.c) {
+    puntuacion += 10;
+    respuestasCorrectas++;
+    feedbackTexto = pregunta.fc;
+    feedbackColor = "text-green-600";
+  } else {
+    puntuacion -= 10;
+    feedbackTexto = pregunta.fi;
+    feedbackColor = "text-red-600";
+  }
+  document.getElementById("feedback").innerHTML = `<p class="${feedbackColor} font-semibold mt-4">${feedbackTexto}</p>`;
+
+  setTimeout(() => {
+    document.getElementById("feedback").innerHTML = "";
+    preguntaIndex++;
+    if (preguntaIndex >= niveles[nivelActual].preguntas.length) {
+      nivelActual++;
+      preguntaIndex = 0;
+      if (nivelActual >= niveles.length) {
+        terminarJuego();
+        return;
+      }
+    }
+    mostrarPregunta();
+  }, 1500);
+}
+
+function terminarJuego() {
+  document.getElementById("juego").classList.add("hidden");
+  document.getElementById("final").classList.remove("hidden");
+  const resultadoDiv = document.getElementById("resultadoFinal");
+  const resultado = puntuacion >= 120 ? "APTO" : "NO APTO";
+  resultadoDiv.innerHTML = `Jugador: ${nombreJugador} <br> Puntuación: ${puntuacion} <br> Resultado: ${resultado}`;
+  
+  // Guardar ranking
+  const ranking = JSON.parse(localStorage.getItem("ranking")) || [];
+  ranking.unshift({nombre:nombreJugador, puntos:puntuacion});
+  if (ranking.length>10) ranking.pop();
+  localStorage.setItem("ranking", JSON.stringify(ranking));
+  actualizarRanking();
+}
+
+function actualizarRanking() {
+  const lista = document.getElementById("listaRanking");
+  lista.innerHTML = "";
+  const ranking = JSON.parse(localStorage.getItem("ranking")) || [];
+  ranking.forEach(r => {
+    const li = document.createElement("li");
+    li.innerText = `${r.nombre}: ${r.puntos}`;
+    lista.appendChild(li);
+  });
+}
+
+function reiniciarJuego() {
+  nivelActual = 0;
+  preguntaIndex = 0;
+  puntuacion = 100;
+  respuestasCorrectas = 0;
+  document.getElementById("final").classList.add("hidden");
+  document.getElementById("juego").classList.remove("hidden");
+  mostrarPregunta();
+}
+
+function volverInicio() {
+  document.getElementById("final").classList.add("hidden");
+  document.getElementById("inicio").classList.remove("hidden");
+}
+
+actualizarRanking();
+
+</script>
+</body>
+</html>
